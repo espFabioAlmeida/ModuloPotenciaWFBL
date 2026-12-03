@@ -245,6 +245,10 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
     esp_err_t ret;
 
     switch (event) {
+        case ESP_GATTS_MTU_EVT: //Negociação de MTU
+            ESP_LOGI(TAG, "MTU negociado: %d", param->mtu.mtu);
+            break;
+
         case ESP_GATTS_REG_EVT: //Registro da aplicação GATT
             if(param->reg.status != ESP_GATT_OK) {
                 ESP_LOGE(TAG, "Erro no registro GATT");
@@ -376,10 +380,7 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
 
         case ESP_GATTS_WRITE_EVT: //Escrita de characteristic
             if(param->write.handle == rx_handle) { //aqui recebe os dados
-                ESP_LOGI(TAG, "Dados recebidos pela RX:");
-                /*ESP_LOG_BUFFER_HEX(TAG,
-                                   param->write.value,
-                                   param->write.len);*/
+                ESP_LOGI(TAG, "Quantidade bytes recebidos: %d bytes", param->write.len);
                 
                 ESP_LOG_BUFFER_CHAR(TAG,
                                 param->write.value,
@@ -392,9 +393,10 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
 
                     // Adiciona terminador de string
                     bufferBleeRX[param->write.len] = '\0';
-                }
 
-                enviaRespostaBLE("Teste 1234");
+                    ESP_LOGI(TAG, "Buffer Blee RX: %s", bufferBleeRX);
+                    protocoloBluetoothBlee();
+                }
             }
 
             else if(param->write.handle == cccd_handle) { //notificações
@@ -493,6 +495,18 @@ void configuraBlee(void) {
     // Advertising
     ret = esp_ble_gap_config_adv_data(&adv_data);
     ESP_ERROR_CHECK(ret);
+
+    ret = esp_ble_gatt_set_local_mtu(500);
+
+    if(ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Erro ao configurar MTU: %s",
+                esp_err_to_name(ret));
+    }
+    else
+    {
+        ESP_LOGI(TAG, "MTU local configurado para 500");
+    }
 
     ESP_LOGI(TAG, "Inicializacao BLE solicitada");
 }

@@ -31,7 +31,7 @@ extern uint8_t
     numeroMotor;
 
 extern char 
-    bufferBleeRX[BUFFER_RX_SIZE],
+    bufferBleeRX[BUFFER_RX_SIZE], 
     bufferBleeTX[BUFFER_TX_SIZE],
 
     wifiSSID[WIFI_SSID_SIZE],

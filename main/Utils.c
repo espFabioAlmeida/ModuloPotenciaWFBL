@@ -20,7 +20,7 @@ signed int indexOf(char stringIn[], char stringComparacao[]) {
 	return -1;
 }
 
-uint8_t chatToByte(char data) {
+uint8_t charToByte(char data) {
 	switch(data) {
 		default:
 		case '0':
