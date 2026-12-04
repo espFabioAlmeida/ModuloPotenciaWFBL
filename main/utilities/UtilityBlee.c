@@ -24,8 +24,6 @@
 #define RX_MAX_LEN            128
 #define TX_MAX_LEN            128
 
-static const char *TAG = "BLE_MOTOR";
-
 /*==============================================================================
 Handles GATT
 ==============================================================================*/
@@ -106,12 +104,12 @@ Inicia advertising quando tudo estiver pronto
 ==============================================================================*/
 static void iniciaAdvertising(void) {
     if(gatt_ready && adv_ready) {
-        ESP_LOGI(TAG, "Iniciando advertising");
+        ESP_LOGI(TAG_BLE, "Iniciando advertising");
 
         esp_err_t ret = esp_ble_gap_start_advertising(&adv_params);
 
         if(ret != ESP_OK) {
-            ESP_LOGE(TAG, "Erro advertising: %s", esp_err_to_name(ret));
+            ESP_LOGE(TAG_BLE, "Erro advertising: %s", esp_err_to_name(ret));
         }
     }
 }
@@ -157,14 +155,14 @@ static void configuraSegurancaBLE(void) {
         )
     );
 
-    ESP_LOGI(TAG, "Seguranca BLE configurada");
+    ESP_LOGI(TAG_BLE, "Seguranca BLE configurada");
 }
 /*==============================================================================
 Envio de Resposta Blee
 ==============================================================================*/
 void enviaRespostaBLE(const char *mensagem) {
     if(!link_secured || !notify_enabled) {
-        ESP_LOGW(TAG, "BLE nao seguro ou notificacao desabilitada");
+        ESP_LOGW(TAG_BLE, "BLE nao seguro ou notificacao desabilitada");
         return;
     }
 
@@ -178,10 +176,10 @@ void enviaRespostaBLE(const char *mensagem) {
     );
 
     if(ret == ESP_OK) {
-        ESP_LOGI(TAG, "Resposta BLE enviada: %s", mensagem);
+        ESP_LOGI(TAG_BLE, "Resposta BLE enviada: %s", mensagem);
     }
     else {
-        ESP_LOGE(TAG, "Erro ao enviar resposta BLE: %s", esp_err_to_name(ret));
+        ESP_LOGE(TAG_BLE, "Erro ao enviar resposta BLE: %s", esp_err_to_name(ret));
     }
 }
 /*==============================================================================
@@ -191,33 +189,33 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *p
     switch (event) {
         case ESP_GAP_BLE_ADV_DATA_SET_COMPLETE_EVT:
             if(param->adv_data_cmpl.status == ESP_BT_STATUS_SUCCESS) {
-                ESP_LOGI(TAG, "Advertising data configurado");
+                ESP_LOGI(TAG_BLE, "Advertising data configurado");
                 adv_ready = true;
                 iniciaAdvertising();
             }
             else {
-                ESP_LOGE(TAG, "Erro ao configurar advertising data");
+                ESP_LOGE(TAG_BLE, "Erro ao configurar advertising data");
             }
 
             break;
 
         case ESP_GAP_BLE_ADV_START_COMPLETE_EVT:
             if(param->adv_start_cmpl.status == ESP_BT_STATUS_SUCCESS) {
-                ESP_LOGI(TAG, "Advertising iniciado");
+                ESP_LOGI(TAG_BLE, "Advertising iniciado");
             }
             else {
-                ESP_LOGE(TAG, "Falha ao iniciar advertising");
+                ESP_LOGE(TAG_BLE, "Falha ao iniciar advertising");
             }
 
             break;
 
         case ESP_GAP_BLE_PASSKEY_NOTIF_EVT:
-            ESP_LOGI(TAG, "Passkey: %06" PRIu32, param->ble_security.key_notif.passkey);
+            ESP_LOGI(TAG_BLE, "Passkey: %06" PRIu32, param->ble_security.key_notif.passkey);
 
             break;
 
         case ESP_GAP_BLE_SEC_REQ_EVT:
-            ESP_LOGI(TAG, "Solicitacao de seguranca recebida");
+            ESP_LOGI(TAG_BLE, "Solicitacao de seguranca recebida");
             esp_ble_gap_security_rsp(param->ble_security.ble_req.bd_addr, true);
 
             break;
@@ -225,10 +223,10 @@ static void gap_callback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *p
         case ESP_GAP_BLE_AUTH_CMPL_EVT:
             if(param->ble_security.auth_cmpl.success) {
                 link_secured = true;
-                ESP_LOGI(TAG, "Pareamento realizado com sucesso");
+                ESP_LOGI(TAG_BLE, "Pareamento realizado com sucesso");
             }
             else {
-                ESP_LOGE(TAG, "Falha no pareamento: 0x%x", param->ble_security.auth_cmpl.fail_reason);
+                ESP_LOGE(TAG_BLE, "Falha no pareamento: 0x%x", param->ble_security.auth_cmpl.fail_reason);
                 link_secured = false;
             }
 
@@ -246,17 +244,17 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
 
     switch (event) {
         case ESP_GATTS_MTU_EVT: //Negociação de MTU
-            ESP_LOGI(TAG, "MTU negociado: %d", param->mtu.mtu);
+            ESP_LOGI(TAG_BLE, "MTU negociado: %d", param->mtu.mtu);
             break;
 
         case ESP_GATTS_REG_EVT: //Registro da aplicação GATT
             if(param->reg.status != ESP_GATT_OK) {
-                ESP_LOGE(TAG, "Erro no registro GATT");
+                ESP_LOGE(TAG_BLE, "Erro no registro GATT");
                 break;
             }
 
             gatts_interface = gatts_if;
-            ESP_LOGI(TAG, "Aplicacao GATT registrada");
+            ESP_LOGI(TAG_BLE, "Aplicacao GATT registrada");
 
             service_id.is_primary = true;
             service_id.id.inst_id = 0;
@@ -270,7 +268,7 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
             break;
 
         case ESP_GATTS_CREATE_EVT: //Serviço criado
-            ESP_LOGI(TAG, "Servico criado");
+            ESP_LOGI(TAG_BLE, "Servico criado");
 
             service_handle = param->create.service_handle;
 
@@ -293,14 +291,14 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
 
         case ESP_GATTS_ADD_CHAR_EVT: //Characteristic criada
             if(param->add_char.status != ESP_GATT_OK) {
-                ESP_LOGE(TAG, "Erro ao criar characteristic");
+                ESP_LOGE(TAG_BLE, "Erro ao criar characteristic");
                 break;
             }
 
             if(param->add_char.char_uuid.uuid.uuid16 == CHAR_UUID_RX) {
                 rx_handle = param->add_char.attr_handle;
 
-                ESP_LOGI(TAG, "Characteristic RX criada");
+                ESP_LOGI(TAG_BLE, "Characteristic RX criada");
 
                 // Characteristic TX
                 ret = esp_ble_gatts_add_char(
@@ -318,7 +316,7 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
             else if(param->add_char.char_uuid.uuid.uuid16 == CHAR_UUID_TX) {
                 tx_handle = param->add_char.attr_handle;
 
-                ESP_LOGI(TAG, "Characteristic TX criada");
+                ESP_LOGI(TAG_BLE, "Characteristic TX criada");
 
                 // Descriptor CCCD para habilitar notificacoes
                 ret = esp_ble_gatts_add_char_descr(
@@ -338,7 +336,7 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
         case ESP_GATTS_ADD_CHAR_DESCR_EVT: //Descriptor criado
             cccd_handle = param->add_char_descr.attr_handle;
 
-            ESP_LOGI(TAG, "Descriptor CCCD criado");
+            ESP_LOGI(TAG_BLE, "Descriptor CCCD criado");
 
             gatt_ready = true;
 
@@ -350,7 +348,7 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
             conn_id = param->connect.conn_id;
             notify_enabled = false;
 
-            ESP_LOGI(TAG, "Celular conectado");
+            ESP_LOGI(TAG_BLE, "Celular conectado");
 
             // Solicita criptografia com autenticacao MITM
             ret = esp_ble_set_encryption(
@@ -359,13 +357,13 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
             );
 
             if(ret != ESP_OK) {
-                ESP_LOGE(TAG, "Erro ao solicitar criptografia: %s", esp_err_to_name(ret));
+                ESP_LOGE(TAG_BLE, "Erro ao solicitar criptografia: %s", esp_err_to_name(ret));
             }
 
             break;
 
         case ESP_GATTS_DISCONNECT_EVT: //Desconexão BLE
-            ESP_LOGI(TAG, "Celular desconectado");
+            ESP_LOGI(TAG_BLE, "Celular desconectado");
 
             notify_enabled = false;
             link_secured  = false;
@@ -375,14 +373,14 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
             break;
 
         case ESP_GATTS_READ_EVT: //Leitura de characteristic
-            ESP_LOGI(TAG, "Characteristic lida");
+            ESP_LOGI(TAG_BLE, "Characteristic lida");
             break;
 
         case ESP_GATTS_WRITE_EVT: //Escrita de characteristic
             if(param->write.handle == rx_handle) { //aqui recebe os dados
-                ESP_LOGI(TAG, "Quantidade bytes recebidos: %d bytes", param->write.len);
+                ESP_LOGI(TAG_BLE, "Quantidade bytes recebidos: %d bytes", param->write.len);
                 
-                ESP_LOG_BUFFER_CHAR(TAG,
+                ESP_LOG_BUFFER_CHAR(TAG_BLE,
                                 param->write.value,
                                 param->write.len);
 
@@ -394,7 +392,7 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
                     // Adiciona terminador de string
                     bufferBleeRX[param->write.len] = '\0';
 
-                    ESP_LOGI(TAG, "Buffer Blee RX: %s", bufferBleeRX);
+                    ESP_LOGI(TAG_BLE, "Buffer Blee RX: %s", bufferBleeRX);
                     protocoloBluetoothBlee();
                 }
             }
@@ -409,7 +407,7 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
 
                 notify_enabled = (cccd_value & 0x0001) != 0;
 
-                ESP_LOGI(TAG, "Notificacoes: %s", notify_enabled ? "HABILITADAS" : "DESABILITADAS");
+                ESP_LOGI(TAG_BLE, "Notificacoes: %s", notify_enabled ? "HABILITADAS" : "DESABILITADAS");
 
                 if(notify_enabled) {
                     const uint8_t msg[] = "BLE_READY";
@@ -435,12 +433,12 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
                 );
 
                 if(ret != ESP_OK) {
-                    ESP_LOGE(TAG,
+                    ESP_LOGE(TAG_BLE,
                             "Erro ao responder WRITE: %s",
                             esp_err_to_name(ret));
                 }
                 else {
-                    ESP_LOGI(TAG, "WRITE GATT ACK enviado");
+                    ESP_LOGI(TAG_BLE, "WRITE GATT ACK enviado");
                 }
             }
 
@@ -500,13 +498,13 @@ void configuraBlee(void) {
 
     if(ret != ESP_OK)
     {
-        ESP_LOGE(TAG, "Erro ao configurar MTU: %s",
+        ESP_LOGE(TAG_BLE, "Erro ao configurar MTU: %s",
                 esp_err_to_name(ret));
     }
     else
     {
-        ESP_LOGI(TAG, "MTU local configurado para 500");
+        ESP_LOGI(TAG_BLE, "MTU local configurado para 500");
     }
 
-    ESP_LOGI(TAG, "Inicializacao BLE solicitada");
+    ESP_LOGI(TAG_BLE, "Inicializacao BLE solicitada");
 }

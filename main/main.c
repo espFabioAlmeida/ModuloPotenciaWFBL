@@ -16,6 +16,7 @@
 #include "utilities/UtilityGPIO.c"
 #include "utilities/UtilityPWM.c"
 #include "utilities/UtilityBlee.c"
+#include "utilities/UtilityWifi.c"
 
 #include "subrotinas/SubrotinasBlee.c"
 
@@ -25,7 +26,7 @@ bool
     flagLedIN = false;
 
 uint8_t 
-    modoOperacaoWifi = MODO_ESTACAO,
+    modoOperacaoWifi = WIFI_MODE_STATION_USER,
     numeroMotor = MOTOR_NAO_CONFIGURADO;
 
 char 
@@ -96,6 +97,7 @@ void app_main(void) {
     iniciaNVSFlash();
     pwmInit();
     configuraBlee();
+    ESP_ERROR_CHECK(inicializaWifi());
 
     xTaskCreatePinnedToCore(&taskPrincipal, "Principal", 2048, NULL, 2, NULL, 0);
     xTaskCreatePinnedToCore(&taskBluetooth, "Bluetooth", 2048, NULL, 2, NULL, 1);

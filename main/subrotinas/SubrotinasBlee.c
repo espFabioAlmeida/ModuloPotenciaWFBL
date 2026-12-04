@@ -2,6 +2,9 @@
 #include "inc/global.h"
 #include "inc/Utils.h"
 #include "inc/UtilityBlee.h"
+#include "inc/UtilityWifi.h"
+
+static char ip[16], gateway[16], mask[16], dns[16];
 
 void respondeBluetoothBlee(uint8_t comando) {
     char resposta[BUFFER_TX_SIZE];
@@ -14,14 +17,26 @@ void respondeBluetoothBlee(uint8_t comando) {
 
         case 2:
             // Comando 2: Configurar ssid e senha do WiFi
-            ESP_LOGI(TAG, "SSID: %s", wifiSSID);
-            ESP_LOGI(TAG, "PASSWORD: %s", wifiPass);
+            ESP_LOGI(TAG_BLE, "SSID: %s", wifiSSID);
+            ESP_LOGI(TAG_BLE, "PASSWORD: %s", wifiPass);
             snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,%s,%s,", comando, wifiSSID, wifiPass);
             break;
 
         case 3:
             // Comando 3: Configurar número do motor
             snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,%d,", comando, numeroMotor);
+            break;
+
+        case 4: //Comando 4: Obter IP, Gateway, Máscara e DNS
+            snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,%s,%s,%s,%s,", comando, ip, gateway, mask, dns);
+            break;
+
+        case 5: //Comando 5: Configurar IP, Gateway, Máscara e DNS
+            snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,OK,", comando);
+            break;
+
+        case 6: //Comando 6: Configurar DHCP
+            snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,OK,", comando);
             break;
 
         default:
@@ -44,11 +59,12 @@ void protocoloBluetoothBlee() {
         switch(comando) {
             case 1:
                 // Comando 1: Configurar modo de operação WiFi
-                if(bufferBleeRX[index + 4] == '0') {
-                    modoOperacaoWifi = MODO_ESTACAO;
-                } else if(bufferBleeRX[index + 4] == '1') {
-                    modoOperacaoWifi = MODO_AP;
+                if(bufferBleeRX[index + 5] == '1') {
+                    modoOperacaoWifi = WIFI_MODE_STATION_USER;
+                } else if(bufferBleeRX[index + 5] == '2') {
+                    modoOperacaoWifi = WIFI_MODE_AP_USER;
                 }
+                configuraModoWifi(modoOperacaoWifi);
                 break;
 
             case 2:
@@ -74,13 +90,62 @@ void protocoloBluetoothBlee() {
                     }
                     wifiPass[i - index] = bufferBleeRX[i];
                 }
+                ESP_ERROR_CHECK(conectaWifi(wifiSSID, wifiPass));
 
                 break;
 
             case 3:
                 // Comando 3: Configurar número do motor
-                numeroMotor = charToByte(bufferBleeRX[index + 4]);
+                numeroMotor = charToByte(bufferBleeRX[index + 5]);
                 break;
+
+            case 4:
+                // Comando 4: Obter IP, Gateway e Máscara
+                ESP_ERROR_CHECK(obtemIP(ip, gateway, mask));
+                break;
+
+                case 5:
+                //Comando 5: Configurar IP, Gateway, Máscara e DNS $,05,192.268.1.100,192.168.1.1,255.255.255.0,8.8.8.8,\r\n
+                char ip[16], gateway[16], mask[16], dns[16];
+                uint8_t i = 0;
+                uint8_t j = 0;
+                uint8_t campo = 0;
+
+                for(i = index + 5; i < BUFFER_RX_SIZE; i++) {
+                    if(bufferBleeRX[i] == ',') {
+                        if(campo == 0) {
+                            ip[j] = '\0';
+                        } else if(campo == 1) {
+                            gateway[j] = '\0';
+                        } else if(campo == 2) {
+                            mask[j] = '\0';
+                        } else if(campo == 3) {
+                            dns[j] = '\0';
+                        }
+                        campo++;
+                        j = 0;
+                        continue;
+                    }
+
+                    if(campo == 0) {
+                        ip[j++] = bufferBleeRX[i];
+                    } else if(campo == 1) {
+                        gateway[j++] = bufferBleeRX[i];
+                    } else if(campo == 2) {
+                        mask[j++] = bufferBleeRX[i];
+                    } else if(campo == 3) {
+                        dns[j++] = bufferBleeRX[i];
+                    }
+                }
+
+            ESP_ERROR_CHECK(configuraIP(ip, gateway, dns, mask));
+            break;
+
+            case 6: 
+            //Comando 6: Configurar DHCP $,06,\r\n
+            ESP_ERROR_CHECK(configuraDHCP());
+            break;
+
 
             default:
                 // Comando desconhecido
