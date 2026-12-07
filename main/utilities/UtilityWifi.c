@@ -12,6 +12,8 @@
 
 #include "esp_err.h"
 #include "stdbool.h"
+#include <stddef.h>
+#include "nvs.h"
 
 // Interfaces de rede
 static esp_netif_t *netif_sta = NULL;
@@ -167,6 +169,175 @@ esp_err_t conectaWifi(const char *ssid, const char *senha)
     return ESP_OK;
 }
 
+esp_err_t iniciaWifiSalvo(void)
+{
+    esp_err_t ret;
+    wifi_mode_t modo;
+    wifi_config_t config;
+    nvs_handle_t handle;
+
+    uint8_t tipo_ip = 0;
+
+    char ip[16];
+    char gateway[16];
+    char dns[16];
+    char mask[16];
+
+    // Verifica inicializacao do Wi-Fi
+    if (!wifi_inicializado)
+        return ESP_ERR_INVALID_STATE;
+
+    // Consulta modo salvo no driver
+    ret = esp_wifi_get_mode(&modo);
+    if (ret != ESP_OK)
+        return ret;
+
+    if (modo == WIFI_MODE_STA) //Modo Station
+    {
+        ret = configuraModoWifi(WIFI_MODE_STATION_USER);
+        if (ret != ESP_OK)
+            return ret;
+
+        // Recupera configuracao salva
+        ret = esp_wifi_get_config(WIFI_IF_STA, &config);
+        if (ret != ESP_OK)
+            return ret;
+
+        // Verifica se existe SSID configurado
+        if (config.sta.ssid[0] == '\0')
+        {
+            ESP_LOGW(TAG_WIFI, "Nenhuma rede Wi-Fi configurada");
+            return ESP_OK;
+        }
+
+        // Consulta tipo de configuracao IP na NVS
+        ret = nvs_open("wifi_cfg", NVS_READONLY, &handle);
+
+        if (ret == ESP_OK)
+        {
+            ret = nvs_get_u8(handle, "ip_tipo", &tipo_ip);
+            nvs_close(handle);
+
+            if (ret != ESP_OK && ret != ESP_ERR_NVS_NOT_FOUND)
+                return ret;
+        }
+        else if (ret != ESP_ERR_NVS_NOT_FOUND)
+        {
+            return ret;
+        }
+
+        if (tipo_ip == WIFI_IP_STATIC) //IP FIXO
+        {
+            ret = nvs_open("wifi_cfg", NVS_READONLY, &handle);
+            if (ret != ESP_OK)
+                return ret;
+
+            size_t tamanho = sizeof(ip);
+            ret = nvs_get_str(handle, "ip", ip, &tamanho);
+
+            if (ret == ESP_OK)
+            {
+                tamanho = sizeof(gateway);
+                ret = nvs_get_str(handle, "gateway", gateway, &tamanho);
+            }
+
+            if (ret == ESP_OK)
+            {
+                tamanho = sizeof(dns);
+                ret = nvs_get_str(handle, "dns", dns, &tamanho);
+            }
+
+            if (ret == ESP_OK)
+            {
+                tamanho = sizeof(mask);
+                ret = nvs_get_str(handle, "mask", mask, &tamanho);
+            }
+
+            nvs_close(handle);
+
+            if (ret != ESP_OK)
+            {
+                ESP_LOGE(TAG_WIFI, "Erro ao recuperar IP salvo");
+                return ret;
+            }
+
+            ESP_LOGI(TAG_WIFI, "Aplicando configuracao de IP fixo");
+
+            ret = aplicaIPFixo(ip, gateway, dns, mask);
+            if (ret != ESP_OK)
+                return ret;
+        }
+        else if (tipo_ip == WIFI_IP_DHCP)
+        {
+            ESP_LOGI(TAG_WIFI, "Utilizando DHCP");
+        }
+        else
+        {
+            ESP_LOGE(TAG_WIFI, "Tipo de IP salvo invalido");
+            return ESP_ERR_INVALID_STATE;
+        }
+
+        // Habilita reconexao automatica
+        reconexao_habilitada = true;
+
+        // Inicia tentativa de conexao
+        ret = esp_wifi_connect();
+
+        if (ret != ESP_OK)
+        {
+            reconexao_habilitada = false;
+            return ret;
+        }
+
+        ESP_LOGI(TAG_WIFI, "Conexao com rede salva iniciada");
+
+        return ESP_OK;
+    }
+
+
+    if (modo == WIFI_MODE_AP) //Modo access point
+    {
+        ret = configuraModoWifi(WIFI_MODE_AP_USER);
+        if (ret != ESP_OK)
+            return ret;
+
+        ESP_LOGI(TAG_WIFI, "Access Point iniciado");
+
+        return ESP_OK;
+    }
+
+    return ESP_ERR_INVALID_STATE;
+}
+
+esp_err_t obtemSSIDConfigurado(char *ssid, size_t tamanho)
+{
+    wifi_config_t wifi_config = {0};
+
+    if (ssid == NULL || !wifi_inicializado)
+        return ESP_ERR_INVALID_ARG;
+
+    if (modo_atual != WIFI_MODE_STATION_USER)
+        return ESP_ERR_INVALID_STATE;
+
+    if (tamanho < sizeof(wifi_config.sta.ssid) + 1)
+        return ESP_ERR_INVALID_ARG;
+
+    esp_err_t ret = esp_wifi_get_config(
+        WIFI_IF_STA,
+        &wifi_config
+    );
+
+    if (ret != ESP_OK)
+        return ret;
+
+    memcpy(ssid, wifi_config.sta.ssid,
+           sizeof(wifi_config.sta.ssid));
+
+    ssid[sizeof(wifi_config.sta.ssid)] = '\0';
+
+    return ESP_OK;
+}
+
 esp_err_t configuraModoWifi(modo_wifi_t modo)
 {
     esp_err_t ret;
@@ -242,7 +413,35 @@ esp_err_t configuraModoWifi(modo_wifi_t modo)
     return ESP_OK;
 }
 
-esp_err_t configuraIP(
+esp_err_t obtemModoWifi(modo_wifi_t *modo)
+{
+    wifi_mode_t modo_esp;
+
+    if (modo == NULL || !wifi_inicializado)
+        return ESP_ERR_INVALID_ARG;
+
+    esp_err_t ret = esp_wifi_get_mode(&modo_esp);
+
+    if (ret != ESP_OK)
+        return ret;
+
+    if (modo_esp == WIFI_MODE_STA)
+    {
+        *modo = WIFI_MODE_STATION_USER;
+    }
+    else if (modo_esp == WIFI_MODE_AP)
+    {
+        *modo = WIFI_MODE_AP_USER;
+    }
+    else
+    {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    return ESP_OK;
+}
+
+esp_err_t aplicaIPFixo(
     const char *ip,
     const char *gateway,
     const char *dns,
@@ -252,26 +451,21 @@ esp_err_t configuraIP(
 
     esp_netif_ip_info_t ip_info = {0};
     esp_netif_dns_info_t dns_info = {0};
-
     esp_netif_dhcp_status_t dhcp_status;
 
-    // Verifica modo de operacao
     if (!wifi_inicializado ||
         modo_atual != WIFI_MODE_STATION_USER ||
         netif_sta == NULL)
     {
-        ESP_LOGE(TAG_WIFI, "Wi-Fi nao esta no modo Station");
         return ESP_ERR_INVALID_STATE;
     }
 
-    // Valida parametros
     if (ip == NULL || gateway == NULL ||
         dns == NULL || mask == NULL)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    // Converte os enderecos
     ret = esp_netif_str_to_ip4(ip, &ip_info.ip);
     if (ret != ESP_OK)
         return ret;
@@ -290,32 +484,40 @@ esp_err_t configuraIP(
     if (ret != ESP_OK)
         return ret;
 
-    // Consulta estado do cliente DHCP
+
+
     ret = esp_netif_dhcpc_get_status(netif_sta, &dhcp_status);
 
     if (ret != ESP_OK)
         return ret;
 
-    // Para DHCP caso esteja ativo
-    if (dhcp_status == ESP_NETIF_DHCP_STARTED)
+    switch (dhcp_status)
     {
-        ret = esp_netif_dhcpc_stop(netif_sta);
+        case ESP_NETIF_DHCP_STARTED:
+        case ESP_NETIF_DHCP_INIT:
 
-        if (ret != ESP_OK)
-            return ret;
+            ret = esp_netif_dhcpc_stop(netif_sta);
+
+            if (ret != ESP_OK)
+                return ret;
+
+            break;
+     
+        case ESP_NETIF_DHCP_STOPPED:
+
+            // DHCP ja esta parado ou ainda nao foi iniciado
+            break;
+
+        default:
+
+            return ESP_FAIL;
     }
 
-    // Configura IP, gateway e mascara
+
     ret = esp_netif_set_ip_info(netif_sta, &ip_info);
-
     if (ret != ESP_OK)
-    {
-        ESP_LOGE(TAG_WIFI, "Erro ao configurar IP: %s",
-                 esp_err_to_name(ret));
         return ret;
-    }
 
-    // Configura DNS
     dns_info.ip.u_addr.ip4.addr = dns_ip.addr;
     dns_info.ip.type = ESP_IPADDR_TYPE_V4;
 
@@ -326,13 +528,36 @@ esp_err_t configuraIP(
     );
 
     if (ret != ESP_OK)
+        return ret;
+
+    ESP_LOGI(TAG_WIFI, "IP fixo aplicado: %s", ip);
+
+    return ESP_OK;
+}
+
+esp_err_t configuraIP(
+    const char *ip,
+    const char *gateway,
+    const char *dns,
+    const char *mask)
+{
+    esp_err_t ret;
+
+    ret = aplicaIPFixo(ip, gateway, dns, mask);
+
+    if (ret != ESP_OK)
+        return ret;
+
+    ret = salvaIPFixoNVS(ip, gateway, dns, mask);
+
+    if (ret != ESP_OK)
     {
-        ESP_LOGE(TAG_WIFI, "Erro ao configurar DNS: %s",
+        ESP_LOGE(TAG_WIFI, "Erro ao salvar IP na NVS: %s",
                  esp_err_to_name(ret));
         return ret;
     }
 
-    ESP_LOGI(TAG_WIFI, "Configuracao IP fixo aplicada");
+    ESP_LOGI(TAG_WIFI, "Configuracao IP fixo salva");
     ESP_LOGI(TAG_WIFI, "IP: %s", ip);
     ESP_LOGI(TAG_WIFI, "Gateway: %s", gateway);
     ESP_LOGI(TAG_WIFI, "DNS: %s", dns);
@@ -379,6 +604,7 @@ esp_err_t configuraDHCP(void)
         return ret;
     }
 
+    salvaDHCPNVS();
     ESP_LOGI(TAG_WIFI, "Cliente DHCP habilitado");
 
     return ESP_OK;
@@ -495,4 +721,89 @@ esp_err_t obtemIP(char *ip, char *gateway, char *mask)
     snprintf(mask, 16, IPSTR, IP2STR(&ip_info.netmask));
 
     return ESP_OK;
+}
+
+esp_err_t verificaConexaoWifi(bool *conectado)
+{
+    wifi_ap_record_t ap_info;
+
+    if (conectado == NULL || !wifi_inicializado)
+        return ESP_ERR_INVALID_ARG;
+
+    if (modo_atual != WIFI_MODE_STATION_USER)
+        return ESP_ERR_INVALID_STATE;
+
+    *conectado = false;
+
+    esp_err_t ret = esp_wifi_sta_get_ap_info(&ap_info);
+
+    if (ret == ESP_OK)
+    {
+        *conectado = true;
+        return ESP_OK;
+    }
+
+    if (ret == ESP_ERR_WIFI_NOT_CONNECT)
+    {
+        return ESP_OK;
+    }
+
+    ESP_LOGE(TAG_WIFI, "Erro ao verificar conexao Wi-Fi: %s",
+                 esp_err_to_name(ret));
+
+    return ret;
+}
+
+esp_err_t salvaIPFixoNVS(
+    const char *ip,
+    const char *gateway,
+    const char *dns,
+    const char *mask)
+{
+    nvs_handle_t handle;
+    esp_err_t ret;
+
+    ret = nvs_open("wifi_cfg", NVS_READWRITE, &handle);
+    if (ret != ESP_OK)
+        return ret;
+
+    ret = nvs_set_u8(handle, "ip_tipo", WIFI_IP_STATIC);
+
+    if (ret == ESP_OK)
+        ret = nvs_set_str(handle, "ip", ip);
+
+    if (ret == ESP_OK)
+        ret = nvs_set_str(handle, "gateway", gateway);
+
+    if (ret == ESP_OK)
+        ret = nvs_set_str(handle, "dns", dns);
+
+    if (ret == ESP_OK)
+        ret = nvs_set_str(handle, "mask", mask);
+
+    if (ret == ESP_OK)
+        ret = nvs_commit(handle);
+
+    nvs_close(handle);
+
+    return ret;
+}
+
+esp_err_t salvaDHCPNVS(void)
+{
+    nvs_handle_t handle;
+    esp_err_t ret;
+
+    ret = nvs_open("wifi_cfg", NVS_READWRITE, &handle);
+    if (ret != ESP_OK)
+        return ret;
+
+    ret = nvs_set_u8(handle, "ip_tipo", WIFI_IP_DHCP);
+
+    if (ret == ESP_OK)
+        ret = nvs_commit(handle);
+
+    nvs_close(handle);
+
+    return ret;
 }

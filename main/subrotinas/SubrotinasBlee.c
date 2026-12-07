@@ -6,6 +6,10 @@
 
 static char ip[16], gateway[16], mask[16], dns[16];
 
+modo_wifi_t leituraModoWifi = WIFI_MODE_STATION_USER;
+char leituraSSIDConfigurado[WIFI_SSID_SIZE];
+bool leituraConexaoWifi = false;
+
 void respondeBluetoothBlee(uint8_t comando) {
     char resposta[BUFFER_TX_SIZE];
 
@@ -37,6 +41,22 @@ void respondeBluetoothBlee(uint8_t comando) {
 
         case 6: //Comando 6: Configurar DHCP
             snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,OK,", comando);
+            break;
+
+        case 7: // Comando 7: Obter modo de operação WiFi
+            snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,%d,", comando, leituraModoWifi);
+            break;
+
+        case 8: // Comando 8: Obter SSID configurado
+            snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,%s,", comando, leituraSSIDConfigurado);
+            break;
+
+        case 9: // Comando 9: Obter status da conexão WiFi
+            if(leituraConexaoWifi) {
+                snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,CONNECTED,", comando);
+            } else {
+                snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,DISCONNECTED,", comando);
+            }          
             break;
 
         default:
@@ -104,7 +124,7 @@ void protocoloBluetoothBlee() {
                 ESP_ERROR_CHECK(obtemIP(ip, gateway, mask));
                 break;
 
-                case 5:
+            case 5:
                 //Comando 5: Configurar IP, Gateway, Máscara e DNS $,05,192.268.1.100,192.168.1.1,255.255.255.0,8.8.8.8,\r\n
                 char ip[16], gateway[16], mask[16], dns[16];
                 uint8_t i = 0;
@@ -138,14 +158,28 @@ void protocoloBluetoothBlee() {
                     }
                 }
 
-            ESP_ERROR_CHECK(configuraIP(ip, gateway, dns, mask));
-            break;
+                ESP_ERROR_CHECK(configuraIP(ip, gateway, dns, mask));
+                break;
 
             case 6: 
-            //Comando 6: Configurar DHCP $,06,\r\n
-            ESP_ERROR_CHECK(configuraDHCP());
-            break;
+                //Comando 6: Configurar DHCP $,06,\r\n
+                ESP_ERROR_CHECK(configuraDHCP());
+                break;
 
+            case 7:
+                // Comando 7: Obter modo de operação WiFi
+                ESP_ERROR_CHECK(obtemModoWifi(&leituraModoWifi));
+                break;
+
+            case 8:
+                // Comando 8: Obter SSID configurado
+                ESP_ERROR_CHECK(obtemSSIDConfigurado(leituraSSIDConfigurado, WIFI_SSID_SIZE));
+                break;
+
+            case 9:
+                // Comando 9: Obter status da conexão WiFi
+                ESP_ERROR_CHECK(verificaConexaoWifi(&leituraConexaoWifi));
+                break;      
 
             default:
                 // Comando desconhecido

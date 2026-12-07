@@ -99,6 +99,14 @@ void app_main(void) {
     configuraBlee();
     ESP_ERROR_CHECK(inicializaWifi());
 
+    esp_err_t ret = iniciaWifiSalvo();
+
+    if(ret != ESP_OK)
+    {
+        ESP_LOGE("MAIN", "Erro ao iniciar Wi-Fi: %s",
+                esp_err_to_name(ret));
+    }
+
     xTaskCreatePinnedToCore(&taskPrincipal, "Principal", 2048, NULL, 2, NULL, 0);
     xTaskCreatePinnedToCore(&taskBluetooth, "Bluetooth", 2048, NULL, 2, NULL, 1);
     xTaskCreatePinnedToCore(&taskWiFi, "WiFi", 2048, NULL, 1, NULL, 1);
