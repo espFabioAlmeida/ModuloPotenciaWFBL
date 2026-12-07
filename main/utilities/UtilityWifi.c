@@ -26,7 +26,9 @@ static bool wifi_iniciado = false;
 static modo_wifi_t modo_atual = WIFI_MODE_STATION_USER;
 static bool reconexao_habilitada = false;
 
-// Callback de eventos
+/*==============================================================================
+CALLBACK DE EVENTOS
+==============================================================================*/
 static void wifiEventHandler(
     void *arg,
     esp_event_base_t event_base,
@@ -96,7 +98,9 @@ static void wifiEventHandler(
         }
     }
 }
-
+/*==============================================================================
+CONECTA WIFI - MODO ESTAÇÃO
+==============================================================================*/
 esp_err_t conectaWifi(const char *ssid, const char *senha)
 {
     esp_err_t ret;
@@ -168,7 +172,9 @@ esp_err_t conectaWifi(const char *ssid, const char *senha)
 
     return ESP_OK;
 }
-
+/*==============================================================================
+CONECTA NA WIFI SALVA 
+==============================================================================*/
 esp_err_t iniciaWifiSalvo(void)
 {
     esp_err_t ret;
@@ -297,18 +303,59 @@ esp_err_t iniciaWifiSalvo(void)
 
     if (modo == WIFI_MODE_AP) //Modo access point
     {
+        char ip_ap[16];
         ret = configuraModoWifi(WIFI_MODE_AP_USER);
         if (ret != ESP_OK)
             return ret;
 
-        ESP_LOGI(TAG_WIFI, "Access Point iniciado");
+        // Consulta IP salvo na NVS
+        ret = nvs_open("ap_cfg", NVS_READONLY, &handle);
+
+        if (ret == ESP_ERR_NVS_NOT_FOUND)
+        {
+            ESP_LOGI(TAG_WIFI, "Nenhum IP personalizado para AP");
+            ESP_LOGI(TAG_WIFI, "Utilizando IP padrao: 192.168.4.1");
+
+            return ESP_OK;
+        }
+
+        if (ret != ESP_OK)
+            return ret;
+
+        size_t tamanho = sizeof(ip_ap);
+
+        ret = nvs_get_str(handle, "ip", ip_ap, &tamanho);
+
+        nvs_close(handle);
+
+        // Verifica se existe IP salvo
+        if (ret == ESP_ERR_NVS_NOT_FOUND)
+        {
+            ESP_LOGI(TAG_WIFI, "Nenhum IP personalizado para AP");
+            ESP_LOGI(TAG_WIFI, "Utilizando IP padrao: 192.168.4.1");
+
+            return ESP_OK;
+        }
+
+        if (ret != ESP_OK)
+            return ret;
+
+        // Aplica IP salvo
+        ret = aplicaIPAP(ip_ap, "255.255.255.0");
+
+        if (ret != ESP_OK)
+            return ret;
+
+        ESP_LOGI(TAG_WIFI, "AP iniciado com IP salvo");
 
         return ESP_OK;
     }
 
     return ESP_ERR_INVALID_STATE;
 }
-
+/*==============================================================================
+LEITURA DO SSID CONFIGURADO - MODO ESTAÇÃO
+==============================================================================*/
 esp_err_t obtemSSIDConfigurado(char *ssid, size_t tamanho)
 {
     wifi_config_t wifi_config = {0};
@@ -337,7 +384,9 @@ esp_err_t obtemSSIDConfigurado(char *ssid, size_t tamanho)
 
     return ESP_OK;
 }
-
+/*==============================================================================
+CONFIGURA MODO WIFI
+==============================================================================*/
 esp_err_t configuraModoWifi(modo_wifi_t modo)
 {
     esp_err_t ret;
@@ -412,7 +461,9 @@ esp_err_t configuraModoWifi(modo_wifi_t modo)
 
     return ESP_OK;
 }
-
+/*==============================================================================
+LEITURA DO MODO WIFI
+==============================================================================*/
 esp_err_t obtemModoWifi(modo_wifi_t *modo)
 {
     wifi_mode_t modo_esp;
@@ -440,7 +491,9 @@ esp_err_t obtemModoWifi(modo_wifi_t *modo)
 
     return ESP_OK;
 }
-
+/*==============================================================================
+APLICA IF FIXO - MODO ESTAÇÃO
+==============================================================================*/
 esp_err_t aplicaIPFixo(
     const char *ip,
     const char *gateway,
@@ -484,8 +537,6 @@ esp_err_t aplicaIPFixo(
     if (ret != ESP_OK)
         return ret;
 
-
-
     ret = esp_netif_dhcpc_get_status(netif_sta, &dhcp_status);
 
     if (ret != ESP_OK)
@@ -495,7 +546,6 @@ esp_err_t aplicaIPFixo(
     {
         case ESP_NETIF_DHCP_STARTED:
         case ESP_NETIF_DHCP_INIT:
-
             ret = esp_netif_dhcpc_stop(netif_sta);
 
             if (ret != ESP_OK)
@@ -504,15 +554,12 @@ esp_err_t aplicaIPFixo(
             break;
      
         case ESP_NETIF_DHCP_STOPPED:
-
             // DHCP ja esta parado ou ainda nao foi iniciado
             break;
 
         default:
-
             return ESP_FAIL;
     }
-
 
     ret = esp_netif_set_ip_info(netif_sta, &ip_info);
     if (ret != ESP_OK)
@@ -534,7 +581,9 @@ esp_err_t aplicaIPFixo(
 
     return ESP_OK;
 }
-
+/*==============================================================================
+CONFIGURA E SALVA IP FIXO - MODO ESTAÇÃO
+==============================================================================*/
 esp_err_t configuraIP(
     const char *ip,
     const char *gateway,
@@ -565,7 +614,9 @@ esp_err_t configuraIP(
 
     return ESP_OK;
 }
-
+/*==============================================================================
+ACIONA MODO DHCP - MODO ESTAÇÃO
+==============================================================================*/
 esp_err_t configuraDHCP(void)
 {
     esp_err_t ret;
@@ -609,8 +660,9 @@ esp_err_t configuraDHCP(void)
 
     return ESP_OK;
 }
-
-// Inicialização do Wi-Fi
+/*==============================================================================
+INICIALIZAÇÃO DA WIFI
+==============================================================================*/
 esp_err_t inicializaWifi(void)
 {
     if (wifi_inicializado)
@@ -685,7 +737,9 @@ esp_err_t inicializaWifi(void)
 
     return ESP_OK;
 }
-
+/*==============================================================================
+OBTEM IP
+==============================================================================*/
 esp_err_t obtemIP(char *ip, char *gateway, char *mask)
 {
     if (ip == NULL || gateway == NULL || mask == NULL)
@@ -722,7 +776,9 @@ esp_err_t obtemIP(char *ip, char *gateway, char *mask)
 
     return ESP_OK;
 }
-
+/*==============================================================================
+VERIFICA A CONEXAO WIFI - MODO ESTAÇÃO
+==============================================================================*/
 esp_err_t verificaConexaoWifi(bool *conectado)
 {
     wifi_ap_record_t ap_info;
@@ -753,7 +809,9 @@ esp_err_t verificaConexaoWifi(bool *conectado)
 
     return ret;
 }
-
+/*==============================================================================
+SALVA IP FIXO NA NVS - MODO ESTAÇÃO
+==============================================================================*/
 esp_err_t salvaIPFixoNVS(
     const char *ip,
     const char *gateway,
@@ -788,7 +846,9 @@ esp_err_t salvaIPFixoNVS(
 
     return ret;
 }
-
+/*==============================================================================
+SALVA DHCP NA NVS - MODO ESTAÇÃO
+==============================================================================*/
 esp_err_t salvaDHCPNVS(void)
 {
     nvs_handle_t handle;
@@ -806,4 +866,192 @@ esp_err_t salvaDHCPNVS(void)
     nvs_close(handle);
 
     return ret;
+}
+/*==============================================================================
+CONFIGURA REDE - ACCESS POINT
+==============================================================================*/
+esp_err_t configuraAP(const char *ssid, const char *senha)
+{
+    esp_err_t ret;
+    wifi_config_t config = {0};
+
+    // Verifica inicializacao e modo de operacao
+    if (!wifi_inicializado ||
+        modo_atual != WIFI_MODE_AP_USER)
+    {
+        ESP_LOGE(TAG_WIFI, "Wi-Fi nao esta no modo AP");
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    // Valida parametros
+    if (ssid == NULL || senha == NULL)
+        return ESP_ERR_INVALID_ARG;
+
+    size_t tamanho_ssid = strlen(ssid);
+    size_t tamanho_senha = strlen(senha);
+
+    if (tamanho_ssid == 0 || tamanho_ssid > 32)
+        return ESP_ERR_INVALID_ARG;
+
+    if (tamanho_senha < 8 || tamanho_senha > 63)
+        return ESP_ERR_INVALID_ARG;
+
+    // Configura SSID e senha
+    memcpy(config.ap.ssid, ssid, tamanho_ssid);
+    memcpy(config.ap.password, senha, tamanho_senha);
+
+    config.ap.ssid_len = tamanho_ssid;
+    config.ap.channel = 1;
+    config.ap.max_connection = 4;
+    config.ap.authmode = WIFI_AUTH_WPA2_PSK;
+
+    config.ap.pmf_cfg.required = false;
+
+    // Aplica configuracao
+    ret = esp_wifi_set_config(WIFI_IF_AP, &config);
+
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG_WIFI, "Erro ao configurar AP: %s",
+                 esp_err_to_name(ret));
+        return ret;
+    }
+
+    ESP_LOGI(TAG_WIFI, "Access Point configurado");
+    ESP_LOGI(TAG_WIFI, "SSID: %s", ssid);
+
+    return ESP_OK;
+}
+/*==============================================================================
+CONFIGURA IP - ACCESS POINT
+==============================================================================*/
+esp_err_t aplicaIPAP(const char *ip, const char *mask)
+{
+    esp_err_t ret;
+    esp_netif_ip_info_t ip_info = {0};
+    esp_netif_dhcp_status_t dhcp_status;
+
+    // Verifica modo de operacao
+    if (!wifi_inicializado ||
+        modo_atual != WIFI_MODE_AP_USER ||
+        netif_ap == NULL)
+    {
+        ESP_LOGE(TAG_WIFI, "Wi-Fi nao esta no modo AP");
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    // Valida parametros
+    if (ip == NULL || mask == NULL)
+        return ESP_ERR_INVALID_ARG;
+
+    // Converte IP
+    ret = esp_netif_str_to_ip4(ip, &ip_info.ip);
+    if (ret != ESP_OK)
+        return ret;
+
+    // Gateway sera o proprio ESP32
+    ip_info.gw = ip_info.ip;
+
+    // Converte mascara
+    ret = esp_netif_str_to_ip4(mask, &ip_info.netmask);
+    if (ret != ESP_OK)
+        return ret;
+
+    // Consulta estado do servidor DHCP
+    ret = esp_netif_dhcps_get_status(netif_ap, &dhcp_status);
+
+    if (ret != ESP_OK)
+        return ret;
+
+    // Garante que DHCP esteja parado
+    switch (dhcp_status)
+    {
+        case ESP_NETIF_DHCP_STARTED:
+        case ESP_NETIF_DHCP_INIT:
+
+            ret = esp_netif_dhcps_stop(netif_ap);
+
+            if (ret != ESP_OK)
+                return ret;
+
+            break;
+
+        case ESP_NETIF_DHCP_STOPPED:
+
+            break;
+
+        default:
+
+            return ESP_FAIL;
+    }
+
+    // Aplica IP, gateway e mascara
+    ret = esp_netif_set_ip_info(netif_ap, &ip_info);
+
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG_WIFI, "Erro ao configurar IP do AP: %s",
+                 esp_err_to_name(ret));
+
+        return ret;
+    }
+
+    // Reinicia servidor DHCP
+    ret = esp_netif_dhcps_start(netif_ap);
+
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG_WIFI, "Erro ao iniciar DHCP server: %s",
+                 esp_err_to_name(ret));
+
+        return ret;
+    }
+
+    ESP_LOGI(TAG_WIFI, "IP do AP configurado");
+    ESP_LOGI(TAG_WIFI, "IP: %s", ip);
+    ESP_LOGI(TAG_WIFI, "Gateway: %s", ip);
+    ESP_LOGI(TAG_WIFI, "Mascara: %s", mask);
+
+    return ESP_OK;
+}
+/*==============================================================================
+SALVA E CONFIGURA FAIXA DE IP - ACCESS POINT
+==============================================================================*/
+esp_err_t configuraIPAP(const char *ip , const char *mask)
+{
+    esp_err_t ret;
+    nvs_handle_t handle;
+
+    if (ip == NULL)
+        return ESP_ERR_INVALID_ARG;
+
+    // Aplica configuracao
+    ret = aplicaIPAP(ip, mask);
+
+    if (ret != ESP_OK)
+        return ret;
+
+    // Salva na NVS
+    ret = nvs_open("ap_cfg", NVS_READWRITE, &handle);
+
+    if (ret != ESP_OK)
+        return ret;
+
+    ret = nvs_set_str(handle, "ip", ip);
+
+    if (ret == ESP_OK)
+        ret = nvs_commit(handle);
+
+    nvs_close(handle);
+
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG_WIFI, "Erro ao salvar IP do AP: %s",
+                 esp_err_to_name(ret));
+        return ret;
+    }
+
+    ESP_LOGI(TAG_WIFI, "IP do AP salvo na NVS: %s", ip);
+
+    return ESP_OK;
 }

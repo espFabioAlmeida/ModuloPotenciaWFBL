@@ -56,4 +56,12 @@ esp_err_t salvaIPFixoNVS(
 
 esp_err_t salvaDHCPNVS(void);
 
+esp_err_t configuraAP(const char *ssid, const char *senha);
+
+esp_err_t aplicaIPAP(const char *ip, const char *mask);
+
+esp_err_t configuraIPAP(const char *ip, const char *mask);
+
+
+
 #endif

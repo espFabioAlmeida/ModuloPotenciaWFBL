@@ -4,7 +4,7 @@
 #include "inc/UtilityBlee.h"
 #include "inc/UtilityWifi.h"
 
-static char ip[16], gateway[16], mask[16], dns[16];
+static char ip[16], gateway[16], mask[16], dns[16], ipAP[16];
 
 modo_wifi_t leituraModoWifi = WIFI_MODE_STATION_USER;
 char leituraSSIDConfigurado[WIFI_SSID_SIZE];
@@ -36,6 +36,7 @@ void respondeBluetoothBlee(uint8_t comando) {
             break;
 
         case 5: //Comando 5: Configurar IP, Gateway, Máscara e DNS
+        case 10: //Comando 10: Configurar IP  do Access Point
             snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,OK,", comando);
             break;
 
@@ -73,6 +74,8 @@ void protocoloBluetoothBlee() {
 
     if(index >= 0) {
         uint8_t comando = charToByte(bufferBleeRX[index + 2]);
+        uint8_t i = 0;
+        uint8_t j = 0;
         comando *= 10;
         comando += charToByte(bufferBleeRX[index + 3]);
 
@@ -110,7 +113,11 @@ void protocoloBluetoothBlee() {
                     }
                     wifiPass[i - index] = bufferBleeRX[i];
                 }
-                ESP_ERROR_CHECK(conectaWifi(wifiSSID, wifiPass));
+
+                if(modo_atual == WIFI_MODE_STATION_USER)
+                    ESP_ERROR_CHECK(conectaWifi(wifiSSID, wifiPass));
+                else if(modo_atual == WIFI_MODE_AP_USER)
+                    ESP_ERROR_CHECK(configuraAP(wifiSSID, wifiPass));
 
                 break;
 
@@ -126,9 +133,7 @@ void protocoloBluetoothBlee() {
 
             case 5:
                 //Comando 5: Configurar IP, Gateway, Máscara e DNS $,05,192.268.1.100,192.168.1.1,255.255.255.0,8.8.8.8,\r\n
-                char ip[16], gateway[16], mask[16], dns[16];
-                uint8_t i = 0;
-                uint8_t j = 0;
+                char ip[16], gateway[16], mask[16], dns[16];        
                 uint8_t campo = 0;
 
                 for(i = index + 5; i < BUFFER_RX_SIZE; i++) {
@@ -180,6 +185,21 @@ void protocoloBluetoothBlee() {
                 // Comando 9: Obter status da conexão WiFi
                 ESP_ERROR_CHECK(verificaConexaoWifi(&leituraConexaoWifi));
                 break;      
+
+            case 10:
+                // Comando 10: Configurar IP e Máscara do Access Point
+                char ipAP[16];
+                for(i = index + 5; i < BUFFER_RX_SIZE; i++) {
+                    if(bufferBleeRX[i] == ',') {
+                        ipAP[j] = '\0';
+                        j = 0;
+                        break;
+                    }
+                    ipAP[j++] = bufferBleeRX[i];
+                }
+
+                ESP_ERROR_CHECK(configuraIPAP(ipAP, "255.255.255.0"));
+                break;
 
             default:
                 // Comando desconhecido
