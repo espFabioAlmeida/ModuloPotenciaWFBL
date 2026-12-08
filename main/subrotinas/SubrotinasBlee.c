@@ -4,7 +4,7 @@
 #include "inc/UtilityBlee.h"
 #include "inc/UtilityWifi.h"
 
-static char ip[16], gateway[16], mask[16], dns[16], ipAP[16];
+static char ip[16], gateway[16], mask[16], dns[16];
 
 modo_wifi_t leituraModoWifi = WIFI_MODE_STATION_USER;
 char leituraSSIDConfigurado[WIFI_SSID_SIZE];

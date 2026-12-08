@@ -9,8 +9,13 @@
 #define WIFI_SSID_SIZE 64
 #define WIFI_PASS_SIZE 64
 
+#define USB_RX_BUFFER_SIZE 128
+
+#define BLE_DEVICE_NAME_SIZE 32
+
 #define TAG_WIFI "WIFI_MOTOR"
 #define TAG_BLE "BLE_MOTOR"
+#define TAG_USB "USB"
 
 enum NUMERO_MOTOR {
     MOTOR_NAO_CONFIGURADO,
@@ -33,4 +38,7 @@ extern char
     bufferBleeTX[BUFFER_TX_SIZE],
 
     wifiSSID[WIFI_SSID_SIZE],
-    wifiPass[WIFI_PASS_SIZE];
+    wifiPass[WIFI_PASS_SIZE],
+    bleDeviceName[BLE_DEVICE_NAME_SIZE];
+
+extern uint32_t bleDevicePassword;
