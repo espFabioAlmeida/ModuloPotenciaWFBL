@@ -3,6 +3,7 @@
 #include "inc/Utils.h"
 #include "inc/UtilityBlee.h"
 #include "inc/UtilityWifi.h"
+#include "inc/UtilityPWM.h"
 
 static char ip[16], gateway[16], mask[16], dns[16];
 
@@ -58,6 +59,10 @@ void respondeBluetoothBlee(uint8_t comando) {
             } else {
                 snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,DISCONNECTED,", comando);
             }          
+            break;
+
+        case 11: // Comando 11: Leitura do numero do motor
+            snprintf(resposta, BUFFER_TX_SIZE, "$,%02d,%d,", comando, numeroMotor);
             break;
 
         default:
@@ -124,6 +129,7 @@ void protocoloBluetoothBlee() {
             case 3:
                 // Comando 3: Configurar número do motor
                 numeroMotor = charToByte(bufferBleeRX[index + 5]);
+                salvaNumeroMotor();
                 break;
 
             case 4:
@@ -199,6 +205,10 @@ void protocoloBluetoothBlee() {
                 }
 
                 ESP_ERROR_CHECK(configuraIPAP(ipAP, "255.255.255.0"));
+                break;
+
+            case 11:
+                //Comando 11: Leitura do numero do motor
                 break;
 
             default:

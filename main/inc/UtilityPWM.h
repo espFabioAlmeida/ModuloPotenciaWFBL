@@ -3,5 +3,7 @@
 
 void pwmInit();
 void updatePWM(uint16_t valor);
+void salvaNumeroMotor();
+void carregaNumeroMotor();
 
 #endif

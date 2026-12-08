@@ -15,6 +15,7 @@
 
 #define TAG_WIFI "WIFI_MOTOR"
 #define TAG_BLE "BLE_MOTOR"
+#define TAG_MOTOR "MOTOR"
 #define TAG_USB "USB"
 #define TAG_TCP "TCP"
 

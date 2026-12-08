@@ -148,6 +148,7 @@ void app_main(void) {
     gpio_set_pull_mode(IN1, GPIO_PULLUP_ONLY);
     iniciaNVSFlash();
     pwmInit();
+    carregaNumeroMotor();
     configuraBlee();
     ESP_ERROR_CHECK(inicializaWifi());
 
