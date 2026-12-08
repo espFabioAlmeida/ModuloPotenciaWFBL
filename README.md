@@ -10,15 +10,17 @@ O equipamento cria um server para receber os comandos por telnet, na porta 23. <
 Após 62s sem receber uma atualização o módulo desliga a saída por segurança. <br>
 
 # Protocolo Telnet
+Servidor na Porta 23. Criado apenas no AP <br>
+Limite de 10 sockets <br>
 Comando APP para access point: $,01,CARGA_MOTOR1,CARGA_MOTOR2,CARGA_MOTOR3,CARGA_MOTOR4,\r\n <br>
 Enviar a carga (pwm) de cada um dos motores, entre 0(desligado) e 4095(100%). <br>
 Resposta do AP: $,01,FREQUENCIA_MOTOR1,FREQUENCIA_MOTOR2,FREQUENCIA_MOTOR3,FREQUENCIA_MOTOR4,\r\n <br>
 Responde com a frequencia de entrada de cada um dos motores. NÃO REALIZA CONTROLE. <br>
 O ip do accesspoint deverá sempre ser terminado em 1. <br>
 <br>
-Comando entre access point e estações: $,CARGA_PWM,\r\n <br>
+Comando entre estações e access point: $,01,FREQUENCIA,\r\n <br>
+Resposta do AP: $,01,CARGA_PWM,\r\n <br>
 Repasse da CARGA_PWM. <br>
-Resposta: $,FREQUENCIA,\r\n <br>
 O IP do MOTOR1 deverá sempre terminar em 2, MOTOR2 em 3 e assim por adiante. <br>
 
 # Protocolo Bluetooth

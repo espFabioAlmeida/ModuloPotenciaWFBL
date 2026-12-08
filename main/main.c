@@ -19,6 +19,7 @@
 #include "utilities/UtilityBlee.c"
 #include "utilities/UtilityWifi.c"
 #include "utilities/UtilityUSB.c"
+#include "utilities/UtilityTCPServer.c"
 
 #include "subrotinas/SubrotinasBlee.c"
 

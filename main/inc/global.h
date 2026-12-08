@@ -16,6 +16,7 @@
 #define TAG_WIFI "WIFI_MOTOR"
 #define TAG_BLE "BLE_MOTOR"
 #define TAG_USB "USB"
+#define TAG_TCP "TCP"
 
 enum NUMERO_MOTOR {
     MOTOR_NAO_CONFIGURADO,

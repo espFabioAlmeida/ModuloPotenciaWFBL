@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "inc/UtilityWifi.h"
 #include "inc/global.h"
+#include "inc/UtilityTCPServer.h"
 
 #include <string.h>
 
@@ -347,6 +348,9 @@ esp_err_t iniciaWifiSalvo(void)
             return ret;
 
         ESP_LOGI(TAG_WIFI, "AP iniciado com IP salvo");
+
+        ESP_LOGI(TAG_WIFI, "Iniciando servidor TCP");
+        ESP_ERROR_CHECK(iniciaServidorTCP());
 
         return ESP_OK;
     }

@@ -7,4 +7,5 @@ idf_component_register(SRCS "Utils.c" "main.c"
                         esp_wifi
                         esp_netif
                         esp_event
+                        lwip
                         )
