@@ -8,7 +8,8 @@
 #include "nvs_flash.h"
 #include "esp_err.h"
 #include "esp_log.h"
-
+#include <string.h>
+#include <unistd.h>
 
 #include "inc/global.h"
 #include "Scheduler.c"
@@ -17,6 +18,7 @@
 #include "utilities/UtilityPWM.c"
 #include "utilities/UtilityBlee.c"
 #include "utilities/UtilityWifi.c"
+#include "utilities/UtilityUSB.c"
 
 #include "subrotinas/SubrotinasBlee.c"
 
@@ -34,7 +36,11 @@ char
     bufferBleeTX[BUFFER_TX_SIZE],
 
     wifiSSID[WIFI_SSID_SIZE],
-    wifiPass[WIFI_PASS_SIZE];
+    wifiPass[WIFI_PASS_SIZE],
+
+    bleDeviceName[BLE_DEVICE_NAME_SIZE] = "MOTOR_001";
+
+uint32_t bleDevicePassword = 123456;
 
 
 void taskPrincipal(void * param) {
@@ -44,18 +50,58 @@ void taskPrincipal(void * param) {
     }
 }
 
-void taskBluetooth(void * param) {
-    while(1) {
+void taskRecepcaoUSB(void *pvParameters)
+{
+    char buffer[USB_RX_BUFFER_SIZE];
+    uint16_t posicao = 0;
+    uint8_t caractere;
 
-        vTaskDelay(100 / portTICK_PERIOD_MS);
-    }   
-}
+    ESP_LOGI(TAG_USB, "Task de recepcao USB iniciada");
 
-void taskWiFi(void * param) {
-    while(1) {
+    while (1)
+    {
+        int recebido = read(STDIN_FILENO, &caractere, 1);
 
-        vTaskDelay(100 / portTICK_PERIOD_MS);
-    }   
+        // Nenhum dado disponível
+        if (recebido <= 0)
+        {
+            vTaskDelay(pdMS_TO_TICKS(10));
+            continue;
+        }
+
+        // Ignora CR
+        if (caractere == '\r')
+            continue;
+
+        // Final da mensagem
+        if (caractere == '\n')
+        {
+            if (posicao > 0)
+            {
+                buffer[posicao] = '\0';
+
+                processaMensagemUSB(buffer);
+
+                posicao = 0;
+            }
+
+            continue;
+        }
+
+        // Armazena o caractere
+        if (posicao < (USB_RX_BUFFER_SIZE - 1))
+        {
+            buffer[posicao++] = (char)caractere;
+        }
+        else
+        {
+            ESP_LOGW(TAG_USB, "Buffer de recepcao cheio!");
+
+            posicao = 0;
+
+            usbEnviaMensagem("ERROR, BUFFER_OVERFLOW");
+        }
+    }
 }
 
 void timer10ms(TimerHandle_t xTimer) {
@@ -108,8 +154,9 @@ void app_main(void) {
     }
 
     xTaskCreatePinnedToCore(&taskPrincipal, "Principal", 2048, NULL, 2, NULL, 0);
-    xTaskCreatePinnedToCore(&taskBluetooth, "Bluetooth", 2048, NULL, 2, NULL, 1);
-    xTaskCreatePinnedToCore(&taskWiFi, "WiFi", 2048, NULL, 1, NULL, 1);
+    xTaskCreate(&taskRecepcaoUSB, "usb_rx_task", 4096, NULL, 5, NULL);
+    usbEnviaMensagem("USB_READY");
+
     TimerHandle_t xTimer10ms = xTimerCreate("timer10ms", pdMS_TO_TICKS(10), true, NULL, timer10ms);
     xTimerStart(xTimer10ms, 0);
     TimerHandle_t xTimer100ms = xTimerCreate("timer100ms", pdMS_TO_TICKS(100), true, NULL, timer100ms);

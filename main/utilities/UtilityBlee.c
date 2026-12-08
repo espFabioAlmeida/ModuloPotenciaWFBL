@@ -2,6 +2,8 @@
 #include <string.h>
 #include <inttypes.h>
 
+#include "nvs.h"
+
 #include "esp_log.h"
 #include "esp_err.h"
 #include "esp_bt.h"
@@ -11,9 +13,7 @@
 #include "esp_gatt_common_api.h"
 
 #include "inc/SubrotinasBlee.h"
-
-#define BLE_DEVICE_NAME       "MOTOR_001"
-#define BLE_DEVICE_PASSWORD   123456
+#include "inc/UtilityBlee.h"
 
 #define GATTS_APP_ID          0
 
@@ -117,7 +117,7 @@ static void iniciaAdvertising(void) {
 Configuração de segurança
 ==============================================================================*/
 static void configuraSegurancaBLE(void) {
-    uint32_t passkey = BLE_DEVICE_PASSWORD;
+    uint32_t passkey = bleDevicePassword;
 
     uint8_t auth_req = ESP_LE_AUTH_REQ_SC_MITM_BOND;
     uint8_t iocap = ESP_IO_CAP_OUT;
@@ -448,12 +448,84 @@ static void gatts_callback(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, e
             break;
     }
 }
+/*==============================================================================
+SALVA NOME DO DEVICE E SENHA BLE
+==============================================================================*/
+esp_err_t salvaDeviceNameSenhaBLE(char *nome, uint32_t senha) {
+    nvs_handle_t handle;
+    esp_err_t ret = nvs_open("ble_cfg", NVS_READWRITE, &handle);
+    if(ret != ESP_OK) {
+        ESP_LOGE(TAG_USB, "ERROR,NVS_OPEN");
+        return ret;
+    }
 
+    ret = nvs_set_str(handle, "device_name", nome);
+
+    if (ret == ESP_OK)
+        ret = nvs_set_u32(handle, "device_pass", senha);
+
+    if (ret == ESP_OK)
+        ret = nvs_commit(handle);
+
+    nvs_close(handle);
+
+    if(ret != ESP_OK) {
+        ESP_LOGE(TAG_USB, "Erro ao salvar NVS: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
+    // Atualiza variáveis em RAM
+    strcpy(bleDeviceName, nome);
+    bleDevicePassword = senha;
+
+    return ESP_OK;
+}
+/*==============================================================================
+CARREGA NOME DO DEVICE E SENHA BLE
+==============================================================================*/
+esp_err_t carregaDeviceNameSenhaBLE(char *nome, uint32_t senha) {
+    nvs_handle_t handle;
+    esp_err_t ret = nvs_open("ble_cfg", NVS_READONLY, &handle);
+
+    if(ret == ESP_ERR_NVS_NOT_FOUND) {
+        ESP_LOGI(TAG_USB, "Configuracao BLE nao encontrada. Usando padrao.");
+        return ESP_OK;
+    }
+
+    if(ret != ESP_OK)
+        return ret;
+
+    size_t tamanho = BLE_DEVICE_NAME_SIZE;
+
+    ret = nvs_get_str(handle, "device_name", nome, &tamanho);
+
+    if(ret != ESP_OK && ret != ESP_ERR_NVS_NOT_FOUND) {
+        nvs_close(handle);
+        return ret;
+    }
+
+    ret = nvs_get_u32(handle, "device_pass", &senha);
+
+    if(ret != ESP_OK && ret != ESP_ERR_NVS_NOT_FOUND) {
+        nvs_close(handle);
+        return ret;
+    }
+
+    nvs_close(handle);
+
+    ESP_LOGI(TAG_USB, "Nome BLE: %s", nome);
+    ESP_LOGI(TAG_USB, "Configuracao BLE carregada.");
+
+    return ESP_OK;
+}
 /*==============================================================================
 Configura Blee
 ==============================================================================*/
 void configuraBlee(void) {
     esp_err_t ret;
+
+    ret = carregaDeviceNameSenhaBLE(bleDeviceName, bleDevicePassword);
+    ESP_ERROR_CHECK(ret);
 
     // Controlador Bluetooth
     esp_bt_controller_config_t bt_cfg =
@@ -483,7 +555,7 @@ void configuraBlee(void) {
     configuraSegurancaBLE();
 
     // Nome
-    ret = esp_ble_gap_set_device_name(BLE_DEVICE_NAME);
+    ret = esp_ble_gap_set_device_name(bleDeviceName);
     ESP_ERROR_CHECK(ret);
 
     // Registro da aplicação GATT
