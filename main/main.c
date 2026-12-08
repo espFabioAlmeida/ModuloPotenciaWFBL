@@ -20,6 +20,7 @@
 #include "utilities/UtilityWifi.c"
 #include "utilities/UtilityUSB.c"
 #include "utilities/UtilityTCPServer.c"
+#include "subrotinas/SubrotinasProtocoloTCP.c"
 
 #include "subrotinas/SubrotinasBlee.c"
 
@@ -42,6 +43,10 @@ char
     bleDeviceName[BLE_DEVICE_NAME_SIZE] = "MOTOR_001";
 
 uint32_t bleDevicePassword = 123456;
+
+uint16_t
+    valorMotor[4] = {0},
+    valorFrequenciaMotor[4] = {0};
 
 
 void taskPrincipal(void * param) {

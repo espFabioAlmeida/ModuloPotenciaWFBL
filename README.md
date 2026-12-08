@@ -18,10 +18,10 @@ Resposta do AP: $,01,FREQUENCIA_MOTOR1,FREQUENCIA_MOTOR2,FREQUENCIA_MOTOR3,FREQU
 Responde com a frequencia de entrada de cada um dos motores. NÃO REALIZA CONTROLE. <br>
 O ip do accesspoint deverá sempre ser terminado em 1. <br>
 <br>
-Comando entre estações e access point: $,01,FREQUENCIA,\r\n <br>
-Resposta do AP: $,01,CARGA_PWM,\r\n <br>
+Comando entre estações e access point: $,02,NUMERO_MOTOR,FREQUENCIA,\r\n <br>
+NUMERO_MOTOR: Valor entre 1 e 4, conformo configurado no BLE. <br>
+Resposta do AP: $,02,CARGA_PWM,\r\n <br>
 Repasse da CARGA_PWM. <br>
-O IP do MOTOR1 deverá sempre terminar em 2, MOTOR2 em 3 e assim por adiante. <br>
 
 # Protocolo Bluetooth
 Deve ser configurado o MTU para 500 bytes. <br>
@@ -40,7 +40,6 @@ WIFI_PASS: senha, máximo de 64 caracteres (proibido ',' e '$') <br>
 Resposta: Responde o mesmo <br>
 <br>
 Comando 3: $,03,NUMERO_MOTOR,\r\n <br>
-Por enquanto desabilitado. <br>
 NUMERO_MOTOR: NÚMERO DO MOTOR 1~4 <br>
 <br>
 Resposta: Responde o mesmo <br>

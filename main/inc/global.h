@@ -43,3 +43,7 @@ extern char
     bleDeviceName[BLE_DEVICE_NAME_SIZE];
 
 extern uint32_t bleDevicePassword;
+
+extern uint16_t 
+    valorMotor[4],
+    valorFrequenciaMotor[4];

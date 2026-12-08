@@ -13,6 +13,7 @@
 #include "lwip/inet.h"
 
 #include "inc/UtilityTCPServer.h"
+#include "inc/SubrotinasProtocoloTCP.h"
 #include "inc/global.h"
 
 typedef struct
@@ -32,16 +33,43 @@ static tcpCliente_t clientesTCP[TCP_MAX_CLIENTS] =
     {.socket = -1}
 };
 
+/*=====================================================
+Tarefa responsável por enviar dados para cada cliente
+=====================================================*/
+static esp_err_t tcpEnviaResposta(int socket, const char *mensagem)
+{
+    int tamanho = strlen(mensagem);
+    int enviado = 0;
 
-// =====================================================
-// Tarefa responsável por receber dados de cada cliente
-// =====================================================
+    while (enviado < tamanho)
+    {
+        int ret = send(
+            socket,
+            mensagem + enviado,
+            tamanho - enviado,
+            0
+        );
 
+        if (ret < 0)
+        {
+            ESP_LOGE(TAG_TCP, "Erro ao enviar resposta: errno=%d", errno);
+            return ESP_FAIL;
+        }
+
+        enviado += ret;
+    }
+
+    return ESP_OK;
+}
+/*=====================================================
+Tarefa responsável por receber dados de cada cliente
+=====================================================*/
 static void taskClienteTCP(void *pvParameters)
 {
     tcpCliente_t *cliente = (tcpCliente_t *)pvParameters;
 
     char buffer[128];
+    char resposta[128];
 
     ESP_LOGI(TAG_TCP, "Cliente conectado: %s", cliente->ip);
 
@@ -65,6 +93,10 @@ static void taskClienteTCP(void *pvParameters)
                 recebido,
                 buffer
             );
+
+            //TODO: INTERPRETAR PACOTE E RETORNAR A RESPOSTA PARA O CLIENTE
+            processaMensagemTCPServer(buffer, resposta);
+            tcpEnviaResposta(cliente->socket, resposta);
         }
         else if (recebido == 0)
         {
@@ -93,11 +125,9 @@ static void taskClienteTCP(void *pvParameters)
     vTaskDelete(NULL);
 }
 
-
-// =====================================================
-// Tarefa principal do servidor TCP
-// =====================================================
-
+/*=====================================================
+Tarefa principal do servidor TCP
+=====================================================*/
 static void taskServidorTCP(void *pvParameters)
 {
     struct sockaddr_in enderecoServidor;
@@ -228,11 +258,9 @@ static void taskServidorTCP(void *pvParameters)
     }
 }
 
-
-// =====================================================
-// Inicialização do servidor
-// =====================================================
-
+/*=====================================================
+Inicialização do servidor
+=====================================================*/
 esp_err_t iniciaServidorTCP(void)
 {
     BaseType_t resultado = xTaskCreate(
