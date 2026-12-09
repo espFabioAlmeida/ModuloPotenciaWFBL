@@ -47,6 +47,7 @@ void carregaNumeroMotor() {
         numeroMotor = MOTOR_NAO_CONFIGURADO; // Valor padrão
     } else {
         ESP_LOGE(TAG_MOTOR, "Erro ao ler numero do motor da NVS: %s", esp_err_to_name(err));
+        numeroMotor = MOTOR_NAO_CONFIGURADO; // Valor padrão
     }
 
     nvs_close(nvsHandle);

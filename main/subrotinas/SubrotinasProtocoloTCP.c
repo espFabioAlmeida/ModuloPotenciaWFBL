@@ -51,7 +51,7 @@ void processaMensagemTCPServer(char *mensagem, char *resposta)
 
         strcpy(resposta, "$,01,");
         char dataChar[32];
-        sprintf(dataChar, "%u,%u,%u,%u,", valorFrequenciaMotor[0], valorFrequenciaMotor[1], valorFrequenciaMotor[2], valorFrequenciaMotor[3]);
+        sprintf(dataChar, "%u,%u,%u,%u,\r\n", valorFrequenciaMotor[0], valorFrequenciaMotor[1], valorFrequenciaMotor[2], valorFrequenciaMotor[3]);
         strcat(resposta, dataChar);
         ESP_LOGI(TAG_TCP, "Resposta enviada: %s", resposta);
     }
@@ -92,7 +92,7 @@ void processaMensagemTCPServer(char *mensagem, char *resposta)
 
         strcpy(resposta, "$,02,");
         char dataChar[16];
-        sprintf(dataChar, "%u,", valorMotor[motorIndex]);
+        sprintf(dataChar, "%u,\r\n", valorMotor[motorIndex]);
         strcat(resposta, dataChar);
         ESP_LOGI(TAG_TCP, "Resposta enviada: %s", resposta);
     }

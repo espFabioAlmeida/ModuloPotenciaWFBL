@@ -2,6 +2,7 @@
 #include "inc/UtilityWifi.h"
 #include "inc/global.h"
 #include "inc/UtilityTCPServer.h"
+#include "inc/UtilityTCPClient.h"
 
 #include <string.h>
 
@@ -297,6 +298,9 @@ esp_err_t iniciaWifiSalvo(void)
         }
 
         ESP_LOGI(TAG_WIFI, "Conexao com rede salva iniciada");
+
+        ESP_LOGI(TAG_WIFI, "Iniciando cliente TCP");
+        ESP_ERROR_CHECK(iniciaClienteTCP());
 
         return ESP_OK;
     }

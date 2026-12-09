@@ -20,6 +20,7 @@
 #include "utilities/UtilityWifi.c"
 #include "utilities/UtilityUSB.c"
 #include "utilities/UtilityTCPServer.c"
+#include "utilities/UtilityTCPClient.c"
 #include "subrotinas/SubrotinasProtocoloTCP.c"
 
 #include "subrotinas/SubrotinasBlee.c"
@@ -32,6 +33,10 @@ bool
 uint8_t 
     modoOperacaoWifi = WIFI_MODE_STATION_USER,
     numeroMotor = MOTOR_NAO_CONFIGURADO;
+
+uint16_t
+    frequenciaMotorLocal = 0,
+    valorMotorLocal = 0;
 
 char 
     bufferBleeRX[BUFFER_RX_SIZE],

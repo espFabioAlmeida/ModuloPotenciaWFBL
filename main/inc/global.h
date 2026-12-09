@@ -35,6 +35,10 @@ extern uint8_t
     modoOperacaoWifi,
     numeroMotor;
 
+extern uint16_t
+    frequenciaMotorLocal,
+    valorMotorLocal;
+
 extern char 
     bufferBleeRX[BUFFER_RX_SIZE], 
     bufferBleeTX[BUFFER_TX_SIZE],
