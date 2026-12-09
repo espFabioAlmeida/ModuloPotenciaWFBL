@@ -29,7 +29,6 @@ enum NUMERO_MOTOR {
 
 extern bool 
     flagLedCOM,
-    flagLedIN,
 
     flagAtualizaMotor;
 

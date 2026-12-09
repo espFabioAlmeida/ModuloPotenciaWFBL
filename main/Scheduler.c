@@ -2,7 +2,27 @@
 #include "inc/UtilityGPIO.h"
 
 void tarefas10ms() {
-    
+    static uint16_t contadorTempoFrequenciaMotor = 0;
+    static uint16_t contadorMotor = 0;
+    static bool whileIn1 = false;
+
+    if(readPin(IN1)) {
+        whileIn1 = false;
+    }
+    else {
+        if(!whileIn1) {
+            contadorMotor ++;
+        }       
+        whileIn1 = true;
+    }
+    setPin(LED_IN, whileIn1);
+
+    contadorTempoFrequenciaMotor ++;
+    if(contadorTempoFrequenciaMotor >= 100) { // 100 * 10ms = 1s
+        contadorTempoFrequenciaMotor = 0;
+        frequenciaMotorLocal = contadorMotor * 100;
+        contadorMotor = 0;
+    }
 }
 
 void tarefas100ms() {

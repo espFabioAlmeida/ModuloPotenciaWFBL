@@ -14,3 +14,7 @@ void off(uint8_t PIN) {
 void setPin(uint8_t PIN, bool status) {
     gpio_set_level(PIN, status);
 }
+
+bool readPin(uint8_t PIN) {
+    return gpio_get_level(PIN);
+}

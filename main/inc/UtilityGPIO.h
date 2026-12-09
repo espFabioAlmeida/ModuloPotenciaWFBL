@@ -7,4 +7,6 @@ void off(uint8_t PIN);
 
 void setPin(uint8_t PIN, bool status);
 
+bool readPin(uint8_t PIN);
+
 #endif

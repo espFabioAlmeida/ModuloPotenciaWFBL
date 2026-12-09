@@ -28,7 +28,6 @@
 
 bool 
     flagLedCOM = false,
-    flagLedIN = false,
 
     flagAtualizaMotor = false;
 
