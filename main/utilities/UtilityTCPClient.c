@@ -1,5 +1,6 @@
 #include "inc/UtilityTCPClient.h"
 #include "inc/UtilityWifi.h"
+#include "inc/SubrotinasProtocoloTCP.h"
 #include "inc/global.h"
 
 #include "freertos/FreeRTOS.h"
@@ -183,6 +184,7 @@ static void taskClienteTCPCliente(void *pvParameters)
             }
 
             ESP_LOGI(TAG_TCP, "Resposta AP: %s", resposta);
+            processaMensagemTCPClient(resposta);
 
             vTaskDelay(pdMS_TO_TICKS(TCP_INTERVALO_REQUISICAO_MS));
         }

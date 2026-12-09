@@ -100,3 +100,42 @@ void processaMensagemTCPServer(char *mensagem, char *resposta)
         strcpy(resposta, "ERROR,COMANDO_INVALIDO");
     }
 }
+
+
+void processaMensagemTCPClient(char *mensagem)
+{
+    int16_t index = indexOf(mensagem, "$,");
+    uint8_t comando = 0;
+
+    // Verifica identificador do comando
+    if (index < 0) { //por enquanto somente tem o comando 01
+        ESP_LOGW(TAG_TCP, "ERROR,COMANDO_INVALIDO");
+        return;
+    }
+    
+    comando = (uint8_t)atoi(mensagem + index + 2);
+
+    index += 5; // pula o identificador dos dados
+
+    if(comando == 2) { //por enquanto apenas comando 2
+        char *separador = strchr(mensagem + index, ',');
+
+        if(separador == NULL) {
+            ESP_LOGW(TAG_TCP, "ERROR,FORMATO_INVALIDO");
+            return;
+        }
+
+        *separador = '\0';
+
+        // Valida valor: deve ser um número inteiro
+        int valor = atoi(mensagem + index);
+        if(valor < 0 || valor > 4095) { // exemplo de validação
+            ESP_LOGW(TAG_TCP, "ERROR,VALOR_INVALIDO");
+            return;
+        }
+
+        valorMotorLocal = (uint16_t)valor;
+        ESP_LOGI(TAG_TCP, "Valor Recebido: %u", valorMotorLocal);
+    }
+
+}

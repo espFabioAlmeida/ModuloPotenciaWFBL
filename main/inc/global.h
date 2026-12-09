@@ -29,7 +29,9 @@ enum NUMERO_MOTOR {
 
 extern bool 
     flagLedCOM,
-    flagLedIN;
+    flagLedIN,
+
+    flagAtualizaMotor;
 
 extern uint8_t 
     modoOperacaoWifi,

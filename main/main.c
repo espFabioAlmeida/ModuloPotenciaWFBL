@@ -28,7 +28,9 @@
 
 bool 
     flagLedCOM = false,
-    flagLedIN = false;
+    flagLedIN = false,
+
+    flagAtualizaMotor = false;
 
 uint8_t 
     modoOperacaoWifi = WIFI_MODE_STATION_USER,
@@ -56,7 +58,7 @@ uint16_t
 
 void taskPrincipal(void * param) {
     while(1) {
-        updatePWM(2000);
+        atualizaMotor();
         vTaskDelay(10 / portTICK_PERIOD_MS);
     }
 }

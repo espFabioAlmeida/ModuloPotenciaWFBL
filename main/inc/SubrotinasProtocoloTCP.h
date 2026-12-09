@@ -3,4 +3,6 @@
 
 void processaMensagemTCPServer(char *mensagem, char *resposta);
 
+void processaMensagemTCPClient(char *mensagem);
+
 #endif

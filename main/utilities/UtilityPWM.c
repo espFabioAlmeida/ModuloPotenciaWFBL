@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "inc/global.h"
+#include "inc/UtilityPWM.h"
 #include "driver/ledc.h"
 #include "esp_log.h"
 
@@ -80,4 +81,38 @@ void pwmInit() {
 void updatePWM(uint16_t valor) {
     ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, valor); //ATÉ 4095 (12 bits)
     ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
+}
+
+void atualizaMotor() {
+    static uint16_t valorRampaPWM = 0;
+    uint16_t diferencaPWM = 0;
+
+    if(!flagAtualizaMotor) {
+        return;
+    }
+
+    if(valorMotorLocal > valorRampaPWM) {
+        diferencaPWM = valorMotorLocal - valorRampaPWM;
+
+        if(diferencaPWM > PASSO_RAMPA) {
+            valorRampaPWM += PASSO_RAMPA;
+        }
+        else {
+            valorRampaPWM = valorMotorLocal;
+        }
+    }
+    else if(valorMotorLocal < valorRampaPWM) {
+        diferencaPWM = valorRampaPWM - valorMotorLocal;
+
+        if(diferencaPWM > PASSO_RAMPA) {
+            valorRampaPWM -= PASSO_RAMPA;
+        }
+        else {
+            valorRampaPWM = valorMotorLocal;
+        }
+    }
+
+    updatePWM(valorRampaPWM);
+
+    flagAtualizaMotor = false;
 }

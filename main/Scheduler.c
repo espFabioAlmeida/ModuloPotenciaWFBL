@@ -17,6 +17,8 @@ void tarefas100ms() {
     else {
         on(LED_COM);
     }
+
+    flagAtualizaMotor = true;
 }
 
 void tarefas1s() {
