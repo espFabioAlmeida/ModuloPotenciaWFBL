@@ -185,6 +185,7 @@ static void taskClienteTCPCliente(void *pvParameters)
 
             ESP_LOGI(TAG_TCP, "Resposta AP: %s", resposta);
             processaMensagemTCPClient(resposta);
+            flagLedCOM = true;
 
             vTaskDelay(pdMS_TO_TICKS(TCP_INTERVALO_REQUISICAO_MS));
         }

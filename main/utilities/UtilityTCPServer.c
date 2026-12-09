@@ -94,7 +94,7 @@ static void taskClienteTCP(void *pvParameters)
                 buffer
             );
 
-            //TODO: INTERPRETAR PACOTE E RETORNAR A RESPOSTA PARA O CLIENTE
+            flagLedCOM = true;
             processaMensagemTCPServer(buffer, resposta);
             tcpEnviaResposta(cliente->socket, resposta);
         }
