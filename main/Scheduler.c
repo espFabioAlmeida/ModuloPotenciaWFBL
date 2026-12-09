@@ -39,6 +39,16 @@ void tarefas100ms() {
     }
 
     flagAtualizaMotor = true;
+
+    for(uint16_t i = 0; i < 4; i++) {
+        if(contadorTimeoutAP[i] < TIMEOUT_AP) {
+            contadorTimeoutAP[i] ++;
+        }
+    }
+    
+    if(contadorTimeoutSTA < TIMEOUT_STA) {
+        contadorTimeoutSTA ++;  
+    }
 }
 
 void tarefas1s() {

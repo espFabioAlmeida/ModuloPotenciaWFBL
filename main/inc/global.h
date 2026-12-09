@@ -19,6 +19,9 @@
 #define TAG_USB "USB"
 #define TAG_TCP "TCP"
 
+#define TIMEOUT_AP 620
+#define TIMEOUT_STA 620
+
 enum NUMERO_MOTOR {
     MOTOR_NAO_CONFIGURADO,
     MOTOR_01,
@@ -38,7 +41,9 @@ extern uint8_t
 
 extern uint16_t
     frequenciaMotorLocal,
-    valorMotorLocal;
+    valorMotorLocal,
+
+    contadorTimeoutSTA;
 
 extern char 
     bufferBleeRX[BUFFER_RX_SIZE], 
@@ -50,6 +55,9 @@ extern char
 
 extern uint32_t bleDevicePassword;
 
+extern int16_t
+    valorFrequenciaMotor[4];
+
 extern uint16_t 
     valorMotor[4],
-    valorFrequenciaMotor[4];
+    contadorTimeoutAP[4];

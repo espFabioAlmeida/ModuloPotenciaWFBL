@@ -37,7 +37,9 @@ uint8_t
 
 uint16_t
     frequenciaMotorLocal = 0,
-    valorMotorLocal = 0;
+    valorMotorLocal = 0,
+
+    contadorTimeoutSTA = TIMEOUT_STA;
 
 char 
     bufferBleeRX[BUFFER_RX_SIZE],
@@ -50,9 +52,12 @@ char
 
 uint32_t bleDevicePassword = 123456;
 
+int16_t
+    valorFrequenciaMotor[4] = {-1, -1, -1, -1};
+
 uint16_t
     valorMotor[4] = {0},
-    valorFrequenciaMotor[4] = {0};
+    contadorTimeoutAP[4] = {TIMEOUT_AP, TIMEOUT_AP, TIMEOUT_AP, TIMEOUT_AP};
 
 
 void taskPrincipal(void * param) {

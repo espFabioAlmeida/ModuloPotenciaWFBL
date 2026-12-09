@@ -91,6 +91,10 @@ void atualizaMotor() {
         return;
     }
 
+    if(contadorTimeoutSTA >= TIMEOUT_AP) { //Caso timeout desliga o motor
+        valorMotorLocal = 0;
+    }
+
     if(valorMotorLocal > valorRampaPWM) {
         diferencaPWM = valorMotorLocal - valorRampaPWM;
 

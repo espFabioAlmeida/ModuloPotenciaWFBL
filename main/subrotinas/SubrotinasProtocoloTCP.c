@@ -49,9 +49,15 @@ void processaMensagemTCPServer(char *mensagem, char *resposta)
 
         ESP_LOGI(TAG_TCP, "Valores recebidos: %u %u %u %u", valorMotor[0], valorMotor[1], valorMotor[2], valorMotor[3]);
 
+        for(uint8_t i = 0; i < 4; i++) {
+            if(contadorTimeoutAP[i] >= TIMEOUT_AP) { //Caso reporta ao app
+                valorFrequenciaMotor[i] = -1;
+            }
+        }
+
         strcpy(resposta, "$,01,");
         char dataChar[32];
-        sprintf(dataChar, "%u,%u,%u,%u,\r\n", valorFrequenciaMotor[0], valorFrequenciaMotor[1], valorFrequenciaMotor[2], valorFrequenciaMotor[3]);
+        sprintf(dataChar, "%d,%d,%d,%d,\r\n", valorFrequenciaMotor[0], valorFrequenciaMotor[1], valorFrequenciaMotor[2], valorFrequenciaMotor[3]);
         strcat(resposta, dataChar);
         ESP_LOGI(TAG_TCP, "Resposta enviada: %s", resposta);
     }
@@ -83,6 +89,7 @@ void processaMensagemTCPServer(char *mensagem, char *resposta)
                     return;
                 }
                 valorFrequenciaMotor[motorIndex] = (uint16_t)valor;
+                contadorTimeoutAP[motorIndex] = 0; // Reinicia o contador de timeout para este motor
             }
 
             index = (uint16_t)(valorStr - mensagem);
