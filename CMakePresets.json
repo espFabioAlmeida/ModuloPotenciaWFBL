@@ -10,7 +10,7 @@
       "name": "default",
       "displayName": "Default (development)",
       "description": "Development configuration",
-      "binaryDir": "${sourceDir}/build/default",
+      "binaryDir": "build/default",
       "cacheVariables": {
         "SDKCONFIG": "${sourceDir}/sdkconfig",
         "IDF_TARGET": "esp32s3"

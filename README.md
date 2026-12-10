@@ -96,3 +96,17 @@ Configura BLE: $BLE,BLE_NAME,BLE_SENHA\r\n
 BLE_NAME: Configura o nome BLE. Máximo de 32 caracteres. <br>
 BLE_SENHA: Somente números, e deve ter sempre 6 dígitos (não começar com zero). <br>
 Após enviar o comando e receber o OK, necessário reinicar a placa para surtir efeito. <br>
+
+# Build-Prod
+https://docs.espressif.com/projects/esp-test-tools/en/latest/esp32/production_stage/tools/flash_download_tool.html <br>
+Executar em "Open ESP-IDF Terminal" <br>
+Comando build: <br>
+idf.py build <br>
+Comando merge <br>
+idf.py merge-bin <br>
+Local: build/default/merged-binary.bin <br>
+<br>
+Caso dê erro: <br>
+CMakePresets.json <br>
+Trocar: "binaryDir": "${sourceDir}/build/default" <br>
+Por:  "binaryDir": "build/default" <br>
